@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased font-sans flex flex-col min-h-screen relative overflow-x-hidden;
+    /* Soft mesh gradient background */
+    background-image:
+      radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 0.03) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 0.03) 0, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 0.03) 0, transparent 50%);
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-xl;
+  }
+
+  .status-badge {
+    @apply px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase transition-colors;
+  }
+
+  .status-open {
+    @apply bg-emerald-100/80 text-emerald-800 border border-emerald-200 shadow-sm ring-1 ring-emerald-500/10;
+  }
+
+  .status-closed {
+    @apply bg-slate-100/80 text-slate-500 border border-slate-200 shadow-sm ring-1 ring-slate-500/10;
+  }
+
+  .btn-primary {
+    @apply bg-indigo-600 hover:bg-indigo-700 text-white shadow-md hover:shadow-lg rounded-xl px-4 py-2 font-medium transition-all active:scale-95 flex flex-row items-center gap-2;
+  }
+}
