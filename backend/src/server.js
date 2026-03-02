@@ -7,11 +7,7 @@ import moment from 'moment-timezone';
 dotenv.config();
 
 // Connect to MongoDB
-connectDB().then(async () => {
-  // Dynamically import seed script to avoid circular dependency initially
-  const { seedDatabase } = await import('./scripts/seed-mongo.js');
-  await seedDatabase();
-});
+connectDB();
 
 const app = express();
 
