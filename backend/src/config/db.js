@@ -1,20 +1,14 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
 dotenv.config();
-
-let mongoServer = null;
 
 const connectDB = async () => {
   try {
     let uri = process.env.MONGODB_URI;
 
-    // If no real URI or if it's localhost (which we couldn't start), use memory server for local dev
-    if (!uri || uri.includes('localhost')) {
-      mongoServer = await MongoMemoryServer.create();
-      uri = mongoServer.getUri();
-      console.log('Using in-memory MongoDB for local development');
+    if (!uri) {
+      console.warn("No MONGODB_URI provided in environment variables.");
     }
 
     const conn = await mongoose.connect(uri);
