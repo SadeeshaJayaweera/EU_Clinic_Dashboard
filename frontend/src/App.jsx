@@ -249,7 +249,7 @@ const ClinicCard = memo(({ clinic, currentTime }) => {
   );
 });
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000' : '');
 
 const AdminPanel = ({
   adminAuth,
@@ -543,7 +543,6 @@ const AdminPanel = ({
 
 const VetClinicDashboard = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
-  const API_URL = import.meta.env.VITE_API_URL || '';
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCountry, setFilterCountry] = useState('all');
