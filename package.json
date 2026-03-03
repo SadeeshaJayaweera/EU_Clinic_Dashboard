@@ -15,7 +15,7 @@
     "install:all": "npm run install:frontend && npm run install:backend",
     "start": "cd frontend && npm run preview",
     "seed": "cd backend && npm run seed-mongo",
-    "vercel-build": "npm run build:frontend"
+    "vercel-build": "npm run install:frontend && npm run build:frontend"
   },
   "private": true,
   "devDependencies": {
