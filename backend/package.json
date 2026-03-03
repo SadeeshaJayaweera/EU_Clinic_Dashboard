@@ -7,9 +7,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "build": "echo 'Backend build complete - using ES modules'",
     "migrate": "node src/scripts/migrate.js",
     "seed": "node src/scripts/seed.js",
-    "seed-mongo": "node src/scripts/seed-mongo.js"
+    "seed-mongo": "node src/scripts/seed-mongo.js",
+    "vercel-build": "npm install"
   },
   "keywords": [],
   "author": "",

@@ -1,10 +1,24 @@
 {
-  "name": "EU Dashboard",
+  "name": "eu-clinic-dashboard",
   "version": "1.0.0",
-  "description": "",
+  "description": "Production-level EU Clinics Dashboard with timezone management",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && npm run build",
+    "build": "npm run build:frontend",
+    "install:frontend": "cd frontend && npm install",
+    "install:backend": "cd backend && npm install",
+    "install:all": "npm run install:frontend && npm run install:backend",
+    "start": "cd frontend && npm run preview",
+    "seed": "cd backend && npm run seed-mongo",
+    "vercel-build": "npm run build:frontend"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
 }
