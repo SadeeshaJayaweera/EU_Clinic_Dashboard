@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Production-level EU Clinics Dashboard with timezone management",
   "private": true,
+  "type": "module",
   "workspaces": [
     "frontend",
     "backend"
@@ -14,6 +15,19 @@
     "install:all": "npm install",
     "seed": "npm run seed-mongo -w backend",
     "vercel-build": "npm run build -w frontend"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "date-fns": "^2.30.0",
+    "date-fns-tz": "^2.0.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-validator": "^7.0.0",
+    "helmet": "^7.1.0",
+    "moment-timezone": "^0.6.0",
+    "mongoose": "^9.2.3",
+    "morgan": "^1.10.0",
+    "uuid": "^9.0.0"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

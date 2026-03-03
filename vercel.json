@@ -1,5 +1,6 @@
 {
     "version": 2,
+    "name": "eu-clinic-dashboard",
     "buildCommand": "npm run build -w frontend",
     "outputDirectory": "frontend/dist",
     "rewrites": [

@@ -3,5 +3,9 @@ backend/node_modules/
 dist/
 build/
 .env
+*.env.local
+frontend/.env
+frontend/.env.local
 *.log
 .vercel
+shared/

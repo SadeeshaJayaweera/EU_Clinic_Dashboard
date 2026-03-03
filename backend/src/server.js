@@ -6,8 +6,15 @@ import moment from 'moment-timezone';
 
 dotenv.config();
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB (wrapped so a missing env var doesn't crash the serverless module)
+(async () => {
+  try {
+    await connectDB();
+  } catch (err) {
+    console.error('Failed to connect to MongoDB on startup:', err.message);
+    // Do not exit — let API routes handle the DB error gracefully
+  }
+})();
 
 const app = express();
 
