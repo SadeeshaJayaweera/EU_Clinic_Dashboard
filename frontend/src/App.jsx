@@ -249,7 +249,9 @@ const ClinicCard = memo(({ clinic, currentTime }) => {
   );
 });
 
-const API_URL = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000' : '');
+const API_URL = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '');
+// Ensure we don't end up with '//api' which causes DNS errors
+const getCleanUrl = (path) => `${API_URL}${path.startsWith('/') ? path : '/' + path}`;
 
 const AdminPanel = ({
   adminAuth,
@@ -297,7 +299,7 @@ const AdminPanel = ({
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this clinic? This action cannot be undone.")) return;
     try {
-      await fetch(`${API_URL}/api/clinics/${id}`, { method: 'DELETE' });
+      await fetch(getCleanUrl(`/api/clinics/${id}`), { method: 'DELETE' });
       fetchClinics();
     } catch (e) {
       alert("Failed to delete clinic.");
@@ -308,7 +310,7 @@ const AdminPanel = ({
     e.preventDefault();
     try {
       const method = formMode === 'create' ? 'POST' : 'PUT';
-      const url = formMode === 'create' ? `${API_URL}/api/clinics` : `${API_URL}/api/clinics/${activeClinic.id}`;
+      const url = formMode === 'create' ? getCleanUrl('/api/clinics') : getCleanUrl(`/api/clinics/${activeClinic.id}`);
 
       const payload = {
         clinic_name: activeClinic.clinic_name || activeClinic.name,
@@ -557,7 +559,7 @@ const VetClinicDashboard = () => {
 
   const fetchClinics = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/clinics`);
+      const res = await fetch(getCleanUrl('/api/clinics'));
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
 

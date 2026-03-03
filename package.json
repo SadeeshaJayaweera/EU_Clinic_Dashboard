@@ -13,7 +13,7 @@
     "build": "npm run build -w frontend",
     "install:all": "npm install",
     "seed": "npm run seed-mongo -w backend",
-    "vercel-build": "npm run build -w frontend && cp -r frontend/dist public"
+    "vercel-build": "npm run build -w frontend"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
