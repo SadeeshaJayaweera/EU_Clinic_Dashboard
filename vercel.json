@@ -1,18 +1,13 @@
 {
     "version": 2,
-    "name": "eu-clinic-dashboard",
-    "buildCommand": "npm run build -w frontend",
+    "buildCommand": "cd frontend && npm run build",
     "outputDirectory": "frontend/dist",
+    "installCommand": "npm install",
     "functions": {
         "api/index.js": {
             "maxDuration": 60,
-            "memory": 1024,
-            "runtime": "nodejs18.x"
+            "memory": 1024
         }
-    },
-    "env": {
-        "MONGODB_URI": "@mongodb_uri",
-        "NODE_ENV": "production"
     },
     "headers": [
         {
