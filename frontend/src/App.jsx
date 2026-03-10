@@ -250,8 +250,14 @@ const ClinicCard = memo(({ clinic, currentTime }) => {
 });
 
 const API_URL = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '');
-// Ensure we don't end up with '//api' which causes DNS errors
-const getCleanUrl = (path) => `${API_URL}${path.startsWith('/') ? path : '/' + path}`;
+// For production deployment on Vercel, if API_URL is empty, use relative paths
+const getCleanUrl = (path) => {
+  if (!API_URL) {
+    // In production, use relative paths which will route through Vercel's API routes
+    return path.startsWith('/') ? path : '/' + path;
+  }
+  return `${API_URL}${path.startsWith('/') ? path : '/' + path}`;
+};
 
 const AdminPanel = ({
   adminAuth,
@@ -319,15 +325,25 @@ const AdminPanel = ({
         parsedHours: activeClinic.hours
       };
 
-      await fetch(url, {
+      console.log('Submitting to:', url, 'with payload:', payload);
+
+      const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || `HTTP ${response.status}`);
+      }
+
+      alert(`Clinic ${formMode === 'create' ? 'created' : 'updated'} successfully!`);
       setFormMode(null);
       fetchClinics();
     } catch (e) {
+      console.error('Error saving clinic:', e);
       alert("Error saving: " + e.message);
     }
   }
@@ -417,16 +433,22 @@ const AdminPanel = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Clinic Name</label>
-                    <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm" value={activeClinic.name || activeClinic.clinic_name} onChange={e => setActiveClinic({ ...activeClinic, name: e.target.value })} />
+                    <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm"
+                      value={activeClinic.name || activeClinic.clinic_name || ''}
+                      onChange={e => setActiveClinic({ ...activeClinic, name: e.target.value, clinic_name: e.target.value })} />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Time Zone (IANA)</label>
-                    <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm font-mono text-sm" value={activeClinic.timezone} onChange={e => setActiveClinic({ ...activeClinic, timezone: e.target.value })} placeholder="Europe/London" />
+                    <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm font-mono text-sm"
+                      value={activeClinic.timezone || 'Europe/London'}
+                      onChange={e => setActiveClinic({ ...activeClinic, timezone: e.target.value })} placeholder="Europe/London" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Full Address</label>
-                  <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm" value={activeClinic.location || activeClinic.address} onChange={e => setActiveClinic({ ...activeClinic, location: e.target.value })} />
+                  <input required type="text" className="w-full border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-gray-50 focus:bg-white transition-all shadow-sm"
+                    value={activeClinic.location || activeClinic.address || ''}
+                    onChange={e => setActiveClinic({ ...activeClinic, location: e.target.value, address: e.target.value })} />
                 </div>
 
                 <div className="mt-8">

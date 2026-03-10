@@ -34,6 +34,21 @@ app.use((req, res, next) => {
   }
 });
 
+// Database connection middleware - ensure connection before processing requests
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('Database connection failed:', error.message);
+    res.status(500).json({
+      success: false,
+      error: 'Database connection failed',
+      details: error.message
+    });
+  }
+});
+
 // Request logging
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
@@ -134,12 +149,18 @@ app.post('/api/clinics', async (req, res) => {
 
 app.put('/api/clinics/:id', async (req, res) => {
   try {
+    console.log(`PUT /api/clinics/${req.params.id} - Request body:`, JSON.stringify(req.body, null, 2));
+
     const clinic = await Clinic.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!clinic) {
+      console.log(`PUT /api/clinics/${req.params.id} - Clinic not found`);
       return res.status(404).json({ success: false, error: 'Not found' });
     }
+
+    console.log(`PUT /api/clinics/${req.params.id} - Updated clinic:`, JSON.stringify(clinic, null, 2));
     res.json({ success: true, data: clinic });
   } catch (error) {
+    console.error(`PUT /api/clinics/${req.params.id} - Error:`, error.message);
     res.status(400).json({ success: false, error: error.message });
   }
 });
