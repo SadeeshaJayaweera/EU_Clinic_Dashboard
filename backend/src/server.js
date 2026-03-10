@@ -6,21 +6,11 @@ import moment from 'moment-timezone';
 
 dotenv.config();
 
-// Connect to MongoDB (wrapped so a missing env var doesn't crash the serverless module)
-(async () => {
-  try {
-    await connectDB();
-  } catch (err) {
-    console.error('Failed to connect to MongoDB on startup:', err.message);
-    // Do not exit — let API routes handle the DB error gracefully
-  }
-})();
-
 const app = express();
 
 // Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // CORS
 app.use((req, res, next) => {
@@ -34,30 +24,29 @@ app.use((req, res, next) => {
   }
 });
 
-// Database connection middleware - ensure connection before processing requests
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    console.error('Database connection failed:', error.message);
-    res.status(500).json({
-      success: false,
-      error: 'Database connection failed',
-      details: error.message
-    });
-  }
-});
-
 // Request logging
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
   next();
 });
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// Health check with database connectivity test
+app.get('/health', async (req, res) => {
+  try {
+    await connectDB();
+    res.json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      database: 'connected'
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      database: 'disconnected',
+      error: error.message
+    });
+  }
 });
 
 // Helper function to check if a clinic is open at a specific time (Sri Lankan time)
@@ -114,6 +103,9 @@ function processClinicsCurrentStatus(clinics) {
 // Clinics endpoints
 app.get('/api/clinics', async (req, res) => {
   try {
+    // Ensure database connection
+    await connectDB();
+
     const filter = req.query.status; // 'open' | 'closed' | undefined
     let clinics = await Clinic.find({}); // Fetch all clinics without artificial limit
 
@@ -132,48 +124,97 @@ app.get('/api/clinics', async (req, res) => {
       count: finalClinics.length
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error('GET /api/clinics error:', error.message);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
 // CRUD for Admin
 app.post('/api/clinics', async (req, res) => {
   try {
+    // Ensure database connection
+    await connectDB();
+
+    console.log('POST /api/clinics - Request body:', JSON.stringify(req.body, null, 2));
+
     const clinic = new Clinic(req.body);
     await clinic.save();
+
+    console.log('POST /api/clinics - Created clinic:', clinic._id);
     res.status(201).json({ success: true, data: clinic });
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    console.error('POST /api/clinics error:', error.message);
+    res.status(400).json({
+      success: false,
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
 app.put('/api/clinics/:id', async (req, res) => {
   try {
+    // Ensure database connection
+    await connectDB();
+
     console.log(`PUT /api/clinics/${req.params.id} - Request body:`, JSON.stringify(req.body, null, 2));
 
-    const clinic = await Clinic.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const clinic = await Clinic.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true
+    });
+
     if (!clinic) {
       console.log(`PUT /api/clinics/${req.params.id} - Clinic not found`);
-      return res.status(404).json({ success: false, error: 'Not found' });
+      return res.status(404).json({
+        success: false,
+        error: 'Clinic not found',
+        timestamp: new Date().toISOString()
+      });
     }
 
     console.log(`PUT /api/clinics/${req.params.id} - Updated clinic:`, JSON.stringify(clinic, null, 2));
     res.json({ success: true, data: clinic });
   } catch (error) {
     console.error(`PUT /api/clinics/${req.params.id} - Error:`, error.message);
-    res.status(400).json({ success: false, error: error.message });
+    res.status(400).json({
+      success: false,
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
 app.delete('/api/clinics/:id', async (req, res) => {
   try {
+    // Ensure database connection
+    await connectDB();
+
+    console.log(`DELETE /api/clinics/${req.params.id}`);
+
     const clinic = await Clinic.findByIdAndDelete(req.params.id);
     if (!clinic) {
-      return res.status(404).json({ success: false, error: 'Not found' });
+      console.log(`DELETE /api/clinics/${req.params.id} - Clinic not found`);
+      return res.status(404).json({
+        success: false,
+        error: 'Clinic not found',
+        timestamp: new Date().toISOString()
+      });
     }
+
+    console.log(`DELETE /api/clinics/${req.params.id} - Deleted successfully`);
     res.json({ success: true, data: {} });
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    console.error(`DELETE /api/clinics/${req.params.id} - Error:`, error.message);
+    res.status(400).json({
+      success: false,
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
   }
 });
 

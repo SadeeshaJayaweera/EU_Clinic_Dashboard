@@ -5,8 +5,14 @@
     "outputDirectory": "frontend/dist",
     "functions": {
         "api/index.js": {
-            "maxDuration": 30
+            "maxDuration": 60,
+            "memory": 1024,
+            "runtime": "nodejs18.x"
         }
+    },
+    "env": {
+        "MONGODB_URI": "@mongodb_uri",
+        "NODE_ENV": "production"
     },
     "headers": [
         {
@@ -23,6 +29,10 @@
                 {
                     "key": "Access-Control-Allow-Headers",
                     "value": "Content-Type, Authorization"
+                },
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store, max-age=0"
                 }
             ]
         }

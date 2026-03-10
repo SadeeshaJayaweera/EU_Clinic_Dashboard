@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// Global connection cache for serverless
 let cachedConnection = null;
 
 const connectDB = async () => {
@@ -13,37 +14,69 @@ const connectDB = async () => {
       throw new Error('MONGODB_URI environment variable is not set. Please configure it in Vercel Dashboard → Settings → Environment Variables.');
     }
 
-    // Reuse existing connection (important for serverless cold starts)
+    // Add database name to URI if not present
+    const finalUri = uri.includes('/?')
+      ? uri.replace('/?', '/clinics_dashboard?')
+      : uri.includes('?')
+        ? uri
+        : `${uri}/clinics_dashboard`;
+
+    // Return cached connection if available and active
     if (cachedConnection && mongoose.connection.readyState === 1) {
-      console.log('MongoDB connection reused');
+      console.log('MongoDB: Reusing existing connection');
       return cachedConnection;
     }
 
-    // If mongoose is already trying to connect, wait for it
+    // If connection is connecting, wait for it
     if (mongoose.connection.readyState === 2) {
-      console.log('MongoDB connection already in progress, waiting...');
-      return new Promise((resolve, reject) => {
-        mongoose.connection.once('connected', () => resolve(mongoose.connection));
-        mongoose.connection.once('error', reject);
+      console.log('MongoDB: Connection in progress, waiting...');
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Connection timeout')), 15000);
+        mongoose.connection.once('connected', () => {
+          clearTimeout(timeout);
+          resolve();
+        });
+        mongoose.connection.once('error', (err) => {
+          clearTimeout(timeout);
+          reject(err);
+        });
       });
+      return mongoose.connection;
     }
 
-    const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000, // increased timeout for serverless
-      maxPoolSize: 10,
-      minPoolSize: 5,
-      maxIdleTimeMS: 30000,
-      serverSelectionRetryDelayMS: 5000,
-      heartbeatFrequencyMS: 10000,
+    // Close any existing connections
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+    }
+
+    console.log('MongoDB: Establishing new connection...');
+
+    // Minimal compatible settings for Mongoose 9+ and Vercel
+    const conn = await mongoose.connect(finalUri, {
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 15000,
     });
 
     cachedConnection = conn;
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    console.log(`MongoDB Connected: ${conn.connection.host} (DB: ${conn.connection.name})`);
+
+    // Handle connection events
+    conn.connection.on('error', (err) => {
+      console.error('MongoDB connection error:', err.message);
+      cachedConnection = null;
+    });
+
+    conn.connection.on('disconnected', () => {
+      console.log('MongoDB disconnected');
+      cachedConnection = null;
+    });
+
     return conn;
   } catch (error) {
-    // Do NOT call process.exit(1) in serverless — it kills the entire runtime sandbox
-    console.error(`DB Connection Error: ${error.message}`);
-    throw error; // Let the route handler return a 500 response gracefully
+    console.error(`MongoDB Connection Error: ${error.message}`);
+    cachedConnection = null;
+    throw error;
   }
 };
 
